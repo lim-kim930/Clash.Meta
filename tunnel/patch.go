@@ -133,3 +133,16 @@ func notifyDialFailure(metadata *C.Metadata, rule C.Rule, proxy C.Proxy, err err
 		DefaultDialFailureNotify(metadata, rule, proxy, err)
 	}
 }
+
+type routeMatcher func(*C.Metadata, C.RuleMatchHelper) (C.Proxy, C.Rule, error)
+
+// MatchRoute uses the live routing path without dialing the destination.
+func MatchRoute(metadata *C.Metadata) (C.Proxy, C.Rule, error) {
+	fixMetadata(metadata)
+	configMux.RLock()
+	defer configMux.RUnlock()
+	if err := preHandleMetadata(metadata); err != nil {
+		return nil, nil, err
+	}
+	return resolveMetadataWithMatcher(metadata, matchLocked)
+}
